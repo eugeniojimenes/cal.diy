@@ -3,7 +3,7 @@ import { useIsPlatformBookerEmbed } from "@calcom/atoms/hooks/useIsPlatformBooke
 import { useBookerStoreContext } from "@calcom/features/bookings/Booker/BookerStoreProvider";
 import { useBookerTime } from "@calcom/features/bookings/Booker/hooks/useBookerTime";
 import type { UseBookingFormReturnType } from "@calcom/features/bookings/Booker/hooks/useBookingForm";
-import { formatEventFromTime } from "@calcom/features/bookings/Booker/utils/dates";
+import { formatEventFromTime, isOutsideBusinessHours } from "@calcom/features/bookings/Booker/utils/dates";
 import type { BookerEvent } from "@calcom/features/bookings/types";
 import ServerTrans from "@calcom/lib/components/ServerTrans";
 import { APP_NAME, WEBSITE_PRIVACY_POLICY_URL, WEBSITE_TERMS_URL } from "@calcom/lib/constants";
@@ -89,6 +89,11 @@ export const BookEventForm = ({
     return getPaymentAppData(eventType)?.currency || "USD";
   }, [eventType]);
 
+  const isBookingOutsideBusinessHours = useMemo(() => {
+    if (!timeslot) return false;
+    return isOutsideBusinessHours(timeslot, timezone);
+  }, [timeslot, timezone]);
+
   if (eventQuery.isError) return <Alert severity="warning" message={t("error_booking_event")} />;
   if (eventQuery.isPending || !eventQuery.data) return <FormSkeleton />;
   if (!timeslot)
@@ -173,6 +178,17 @@ export const BookEventForm = ({
             />
           </div>
         ) : null}
+
+        {isBookingOutsideBusinessHours && (
+          <div data-testid="booking-outside-business-hours-warning">
+            <Alert
+              className="my-2"
+              severity="warning"
+              title={t("booking_outside_business_hours_title")}
+              message={t("booking_outside_business_hours_description")}
+            />
+          </div>
+        )}
 
         {!isPlatform && (
           <div className="my-3 w-full text-xs text-subtle">

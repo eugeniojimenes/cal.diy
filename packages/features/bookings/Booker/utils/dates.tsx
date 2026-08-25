@@ -1,3 +1,4 @@
+import dayjs from "@calcom/dayjs";
 import { formatDateTime, formatDateTimeRange } from "@calcom/lib/dateTimeFormatter";
 import { TimeFormat } from "@calcom/lib/timeFormat";
 
@@ -87,4 +88,24 @@ export const FromTime = (props: EventFromTime) => {
       {formatted.date}, {formatted.time}
     </>
   );
+};
+
+// Generic "business hours" window used only to warn bookers picking a slot
+// outside typical working hours. This is intentionally not tied to the
+// event type's actual availability schedule.
+export const BUSINESS_HOURS_START = 9;
+export const BUSINESS_HOURS_END = 18;
+
+/**
+ * Returns true when the given date, evaluated in the provided timezone,
+ * falls outside common business hours (weekdays, 9am–6pm).
+ */
+export const isOutsideBusinessHours = (date: string | Date, timeZone: string): boolean => {
+  const zonedDate = dayjs(date).tz(timeZone);
+
+  if (!zonedDate.isValid()) return false;
+
+  const hour = zonedDate.hour();
+
+  return !zonedDate.isBusinessDay() || hour < BUSINESS_HOURS_START || hour >= BUSINESS_HOURS_END;
 };
